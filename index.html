@@ -233,6 +233,41 @@ function damage(a,n,msg,killer=null){a.hp-=n;a.el.classList.add('hit');setTimeou
 function createPlant(x,y,label='Weed Plant'){const p=document.createElement('div');p.className='entity plant';p.style.left=x+'%';p.style.top=y+'%';p.innerHTML=(label==='Cocoa'?cocoaSvg:plantSvg)+'<span class="label">'+label+'</span>';world.appendChild(p);return {el:p,x,y,label}}
 let plants=[...document.querySelectorAll('.entity.plant')].map(el=>({el,...coords(el),label:el.querySelector('.label')?.textContent||'Weed Plant'}));
 function addPlant(x,y,label='Weed Plant'){plants.push(createPlant(x,y,label))}
+const SAVE_KEY='ecosystemControllerSaveV1';
+function saveGame(){
+ try{
+  const state={version:1,savedAt:Date.now(),player:{x:px,y:py,xp,level,statPoints,planted,health:playerHealth,maxHealth:playerMaxHealth,stats:{...playerStats},chestOpened,hasGun:playerHasGun},speciesMeals:{...speciesMeals},actors:actors.filter(a=>a.alive).map(a=>({id:a.id,x:a.x,y:a.y,hp:a.hp,max:a.max,damage:a.damage,xp:a.xp,name:a.name,kind:a.kind,level:a.level||1,mobXp:a.mobXp||0,damageBonus:a.damageBonus||0,cool:a.cool||0,fed:!!a.fed,meals:a.meals||0})),plants:plants.filter(p=>p.el.isConnected).map(p=>({x:p.x,y:p.y,label:p.label})),puddles:puddles.map(p=>({x:p.x,y:p.y,remaining:Math.max(0,p.expires-Date.now())})).filter(p=>p.remaining>0)};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(state));
+ }catch(e){/* Saving can be unavailable in private or restricted browser modes. */}
+}
+function loadGame(){
+ try{
+  const raw=localStorage.getItem(SAVE_KEY);if(!raw)return false;
+  const state=JSON.parse(raw);if(!state||state.version!==1||!state.player||!Array.isArray(state.actors))return false;
+  const p=state.player;px=Number(p.x)||47;py=Number(p.y)||48;xp=Number(p.xp)||0;level=Number(p.level)||1;statPoints=Number(p.statPoints)||0;planted=Number(p.planted)||0;playerHealth=Number(p.health)||100;playerMaxHealth=Number(p.maxHealth)||100;
+  if(p.stats)for(const k of Object.keys(playerStats))playerStats[k]=Math.max(1,Number(p.stats[k])||1);
+  chestOpened=!!p.chestOpened;playerHasGun=!!p.hasGun;
+  player.style.left=px+'%';player.style.top=py+'%';
+  if(state.speciesMeals){speciesMeals.monkey=Number(state.speciesMeals.monkey)||0;speciesMeals.bird=Number(state.speciesMeals.bird)||0;}
+  for(const a of actors)a.el.remove();actors.length=0;
+  for(const saved of state.actors){
+   const template=mobs[saved.id];if(!template)continue;
+   const el=template.cloneNode(true);el.removeAttribute('id');el.style.opacity='1';el.style.filter='';world.appendChild(el);
+   const a={id:saved.id,el,x:Number(saved.x)||10,y:Number(saved.y)||10,hp:Number(saved.hp)||1,max:Number(saved.max)||100,damage:Number(saved.damage)||2,xp:Number(saved.xp)||20,name:saved.name||species[saved.id].name,kind:saved.kind||species[saved.id].kind,cool:Number(saved.cool)||0,alive:true,level:Number(saved.level)||1,mobXp:Number(saved.mobXp)||0,damageBonus:Number(saved.damageBonus)||0,fed:!!saved.fed,meals:Number(saved.meals)||0};
+   actors.push(a);setPos(a,a.x,a.y);bar(a);ensureMobLevelTag(a).textContent='Lv. '+a.level;
+  }
+  for(const el of document.querySelectorAll('.entity.plant'))el.remove();plants=[];
+  for(const saved of (Array.isArray(state.plants)?state.plants:[]))addPlant(Number(saved.x)||10,Number(saved.y)||10,saved.label==='Cocoa'?'Cocoa':'Weed Plant');
+  for(const saved of (Array.isArray(state.puddles)?state.puddles:[])){
+   if(saved.remaining<=0)continue;const el=document.createElement('div');el.className='toxicPuddle';el.style.left=saved.x+'%';el.style.top=saved.y+'%';const timer=document.createElement('span');timer.className='timer';timer.textContent=(saved.remaining/1000).toFixed(1)+'s';el.appendChild(timer);world.appendChild(el);puddles.push({el,x:saved.x,y:saved.y,expires:Date.now()+saved.remaining,lastDamage:Date.now()});
+  }
+  if(chestOpened){chest.classList.add('open');gunPickup.classList.add('visible');}
+  if(playerHasGun){player.classList.add('has-gun');gunPickup.classList.remove('visible');chest.classList.add('collected');chest.querySelector('.chest-label').textContent='Empty Chest';$('weaponStatus').textContent='D50 Blaster';}
+  document.querySelectorAll('.stat b')[0].textContent=level;document.querySelectorAll('.stat b')[1].textContent=xp+' / 100';document.querySelector('.xpbar i').style.width=xp+'%';refreshPlayerStats();$('playerHealth').textContent=playerHealth+' / '+playerMaxHealth+' HP';updateMealTrackers();updatePuddleCount();
+  say('Saved game loaded. Your progress has been restored.');return true;
+ }catch(e){return false;}
+}
+const hasSavedGame=loadGame();
 function spawnActor(parent){const el=parent.el.cloneNode(true);el.removeAttribute('id');el.style.opacity='1';el.style.filter='';el.querySelector('.bar i').style.width='100%';world.appendChild(el);const a={...parent,el,x:parent.x+(Math.random()*10-5),y:parent.y+(Math.random()*10-5),hp:100,max:100,cool:0,alive:true,fed:false,meals:0,level:1,mobXp:0,damageBonus:0};actors.push(a);ensureMobLevelTag(a).textContent='Lv. 1';setPos(a,a.x,a.y);say(a.name+' reproduced — a new adult appeared.');effect(a.x,a.y,'+1');}
 // If a species is reduced to one living member, a replacement adult enters from a map edge.
 const reinforcementPending={snake:false,bug:false,monkey:false,bird:false};
@@ -255,28 +290,18 @@ function addStartingCopies(){
    }
  }
 }
-addStartingCopies();
-// Distribute the starting population across the map instead of leaving each
-// species in a tight cluster. Keep a comfortable gap between every mob and
-// avoid placing one right beside the player's starting position.
-function spreadStartingMobs(){
- const starters=actors.filter(a=>a.alive);
- const placed=[];
- for(const a of starters){
-   let spot=null;
-   for(let attempt=0;attempt<250;attempt++){
-     const candidate={x:11+Math.random()*78,y:13+Math.random()*74};
-     const clearOfMobs=placed.every(p=>Math.hypot((p.x-candidate.x)*.92,p.y-candidate.y)>15);
-     const clearOfPlayer=Math.hypot((candidate.x-47)*.92,candidate.y-48)>13;
-     if(clearOfMobs&&clearOfPlayer){spot=candidate;break;}
-   }
-   if(!spot)spot={x:10+Math.random()*80,y:12+Math.random()*76};
-   setPos(a,spot.x,spot.y);
-   placed.push(spot);
+if(!hasSavedGame){
+ addStartingCopies();
+ // Distribute the starting population across the map instead of leaving each
+ // species in a tight cluster. Keep a comfortable gap between every mob and
+ // avoid placing one right beside the player's starting position.
+ function spreadStartingMobs(){
+  const starters=actors.filter(a=>a.alive);const placed=[];
+  for(const a of starters){let spot=null;for(let attempt=0;attempt<250;attempt++){const candidate={x:11+Math.random()*78,y:13+Math.random()*74};const clearOfMobs=placed.every(p=>Math.hypot((p.x-candidate.x)*.92,p.y-candidate.y)>15);const clearOfPlayer=Math.hypot((candidate.x-47)*.92,candidate.y-48)>13;if(clearOfMobs&&clearOfPlayer){spot=candidate;break;}}if(!spot)spot={x:10+Math.random()*80,y:12+Math.random()*76};setPos(a,spot.x,spot.y);placed.push(spot);}
  }
+ spreadStartingMobs();
+ say('Random starting populations: '+Object.entries(startingPopulation).map(([id,n])=>({snake:'Snake Persons',bug:'Diddibugs',monkey:'Monkey Gunners',bird:'Evil Ass Land Birds'}[id]+' '+n)).join(', ')+'. Each species starts with at least 2.');
 }
-spreadStartingMobs();
-say('Random starting populations: '+Object.entries(startingPopulation).map(([id,n])=>({snake:'Snake Persons',bug:'Diddibugs',monkey:'Monkey Gunners',bird:'Evil Ass Land Birds'}[id]+' '+n)).join(', ')+'. Each species starts with at least 2.');
 function nearestPlant(a){return plants.filter(p=>p.el.isConnected).sort((p,q)=>dist(a,p)-dist(a,q))[0]}
 function moveToward(a,b,speed=2){const d=dist(a,b);if(d>.1)setPos(a,a.x+(b.x-a.x)/d*speed,a.y+(b.y-a.y)/d*speed)}
 function hitPlayer(attacker,kind){if(playerDefeated||attacker.cool>0)return;attacker.cool=kind==='shot'?1.7:2.3;attacker.el.classList.add('attacking');setTimeout(()=>attacker.el.classList.remove('attacking'),550);const base=attacker.damage|| (kind==='shot'?5:10);const raw=base+(attacker.damageBonus||0);const dealt=Math.max(1,raw-(playerStats.defense-1));if(kind==='shot'){shoot(attacker.x,attacker.y,px,py);if(Math.random()<.5){playerHealth=Math.max(0,playerHealth-dealt);say(attacker.name+' hit you with a D50 shot for '+dealt+' damage!')}else{effect(px,py,'MISS!');say(attacker.name+' fired at you but missed!')}}else{effect(px,py,'WHAM!');playerHealth=Math.max(0,playerHealth-dealt);say(attacker.name+' struck you for '+dealt+' damage!')}const hp=$('playerHealth');if(hp)hp.textContent=playerHealth+' / '+playerMaxHealth+' HP';effect(px,py,'-'+dealt+' HP');if(playerHealth<=0)endGame('A predator defeated you!')}
@@ -322,5 +347,7 @@ setInterval(()=>{for(const a of actors.filter(a=>a.alive&&a.kind==='herb'))if(!a
 function plantAtRandom(label){const x=8+Math.random()*82,y=10+Math.random()*80;addPlant(x,y,label);planted++;say('You planted '+label+'. Plants added: '+planted+'.')}
 document.getElementById('plantBtn').onclick=()=>plantAtRandom('Weed Plant');
 document.getElementById('cocoaBtn').onclick=()=>plantAtRandom('Cocoa');
-for(let i=0;i<5;i++)setTimeout(()=>spawnMeteorPuddle(),i*260);say('Radioactive jungle simulation running: small meteors create five glowing waste puddles. Each puddle deals 2 damage per second for 15 seconds, then another meteor replaces it.');
+if(!hasSavedGame){for(let i=0;i<5;i++)setTimeout(()=>spawnMeteorPuddle(),i*260);say('Radioactive jungle simulation running: small meteors create five glowing waste puddles. Each puddle deals 2 damage per second for 15 seconds, then another meteor replaces it.');}
+// Save frequently and when the page is hidden or closed.
+saveGame();setInterval(saveGame,1000);window.addEventListener('pagehide',saveGame);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')saveGame()});
 </script></body></html>
