@@ -101,15 +101,15 @@ h3{margin:0 0 8px;font-size:15px;color:#f6e9b9}
 
 #pirateTokenOverlay{position:fixed;inset:0;z-index:999999;background:#000;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#fff;font-family:system-ui,sans-serif;opacity:1;pointer-events:none}
 #pirateTokenOverlay .got-something{font-size:clamp(25px,5vw,54px);font-weight:1000;letter-spacing:2px;text-align:center;text-shadow:0 3px 18px #fff8;animation:gotSomethingIn .45s ease both}
-#pirateTokenOverlay .pirate-token-medallion{position:absolute;top:50%;left:50%;width:clamp(150px,27vw,250px);height:clamp(150px,27vw,250px);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(.1);opacity:0;animation:pirateMedallionPop .65s cubic-bezier(.16,1.4,.3,1) 23.5s forwards;filter:drop-shadow(0 0 15px #ffd95d) drop-shadow(0 0 38px #ffbd36)}
+#pirateTokenOverlay .pirate-token-medallion{position:absolute;top:50%;left:50%;width:clamp(150px,27vw,250px);height:clamp(150px,27vw,250px);display:flex;align-items:center;justify-content:center;transform:translate(-50%,-50%) scale(.1);opacity:0;animation:pirateMedallionPop .65s cubic-bezier(.16,1.4,.3,1) 25s forwards;filter:drop-shadow(0 0 15px #ffd95d) drop-shadow(0 0 38px #ffbd36)}
 #pirateTokenOverlay .token-compass{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;border-radius:50%;background:radial-gradient(circle,#f8d86a 0 42%,#b77a1d 43% 48%,#f8df8a 49% 54%,#75501b 55% 66%,#e5b84e 67% 75%,#79501a 76% 81%,#f8df8a 82% 88%,#b77a1d 89%);box-shadow:inset 0 0 0 4px #fff0ad, inset 0 0 0 9px #9a671c,0 0 0 3px #f4d47a}
 #pirateTokenOverlay .token-compass:before{content:"";position:absolute;inset:-9%;background:linear-gradient(135deg,#fff2b2,#bd8428 45%,#ffe58b 55%,#8b5b16);clip-path:polygon(50% 0,59% 37%,100% 50%,59% 63%,50% 100%,41% 63%,0 50%,41% 37%);z-index:-1;filter:drop-shadow(0 2px 2px #3d280c)}
 #pirateTokenOverlay .token-compass:after{content:"";position:absolute;inset:12%;border-radius:50%;border:3px solid #fff0a3;box-shadow:inset 0 0 0 3px #bd841d,0 0 0 2px #795019}
 #pirateTokenOverlay .token-letter{position:relative;z-index:2;font-family:Arial,sans-serif;font-size:clamp(74px,14vw,136px);font-weight:1000;line-height:1;color:#fffdf0;text-shadow:0 2px 0 #d6a638,0 4px 5px #80510f;filter:none}
-#pirateTokenOverlay .pirate-token-caption{position:absolute;top:calc(50% + clamp(95px,16vw,145px));font-size:clamp(17px,3vw,28px);font-weight:1000;letter-spacing:2px;text-align:center;color:#ffe28a;text-shadow:0 2px 8px #d18b20;opacity:0;animation:pirateCaptionIn .5s ease 24s forwards}
-#pirateTokenOverlay .bright-flash{position:absolute;inset:0;background:#fff;opacity:0;animation:pirateBrightFlash .5s ease 23s both}
+#pirateTokenOverlay .pirate-token-caption{position:absolute;top:calc(50% + clamp(95px,16vw,145px));font-size:clamp(17px,3vw,28px);font-weight:1000;letter-spacing:2px;text-align:center;color:#ffe28a;text-shadow:0 2px 8px #d18b20;opacity:0;animation:pirateCaptionIn .5s ease 25.5s forwards}
+#pirateTokenOverlay .bright-flash{position:absolute;inset:0;background:#fff;opacity:0;animation:pirateBrightFlash 2s linear 23s both}
 @keyframes gotSomethingIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
-@keyframes pirateBrightFlash{0%{opacity:0}18%{opacity:1}55%{opacity:1}100%{opacity:0}}
+@keyframes pirateBrightFlash{0%,12%,24%,36%,48%,60%,72%,84%,100%{opacity:0}6%,18%,30%,42%,54%,66%,78%,90%{opacity:1}}
 @keyframes pirateMedallionPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.1) rotate(-25deg)}75%{opacity:1;transform:translate(-50%,-50%) scale(1.12) rotate(5deg)}100%{opacity:1;transform:translate(-50%,-50%) scale(1) rotate(0)}}
 @keyframes pirateCaptionIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
 </style>
